@@ -1,0 +1,79 @@
+# coleccionismo-backend
+
+API de Vitivo en Node.js. Lee también `../CLAUDE.md` para el contexto general y `../docs/` para producto, juego y estándares.
+
+## Stack
+
+- Framework: NestJS (TypeScript estricto), como monolito modular.
+- Base de datos: PostgreSQL. ORM: Drizzle (migraciones con Drizzle Kit).
+- Autenticación: Better Auth con el adaptador de Drizzle. Correo y contraseña, Google y Apple. Los datos de cuentas viven en el PostgreSQL propio.
+- Colas y caché: Redis con BullMQ.
+- Archivos: almacenamiento compatible con S3 (Cloudflare R2 en producción, MinIO en local) con URL prefirmadas.
+- Tiempo real (versión 1.1): WebSockets de NestJS para el chat.
+- Documentación de la API: OpenAPI con `@nestjs/swagger`; la app genera su cliente tipado desde ella.
+- Hosting: Railway (API, Postgres, Redis). Errores con Sentry.
+
+Usar la última versión estable de cada paquete al instalarlo, y fijarla en `package.json`. No usar versiones candidatas.
+
+## Estructura de carpetas
+
+```
+src/
+  modules/
+    auth/ collections/ templates/ trades/ circles/ game/ social/ moderation/
+      domain/           entidades y reglas en TypeScript puro, sin imports externos
+      application/      casos de uso e interfaces de repositorio
+      infrastructure/   repositorios Drizzle, colas, almacenamiento
+      presentation/     controladores, DTO, guards
+  db/                   esquema de Drizzle y migraciones
+  shared/               eventos de dominio, errores, utilidades
+test/                   pruebas de integración de la API
+```
+
+`trades`, `circles` y `social` se crean en la versión 1.1.
+
+## Reglas
+
+- El modelo de datos de referencia está en `docs/MODELO_DATOS.md`. Toda migración debe seguirlo. Si hace falta apartarse del modelo, actualizar primero ese archivo y registrar el motivo en `BITACORA.md`.
+- **`domain` no importa nada de NestJS, Drizzle ni librerías externas.** `application` solo importa de `domain`. Los casos de uso reciben sus repositorios por interfaz.
+- **Todo endpoint lleva tres cosas:** guard (autenticación y, si aplica, rol o dueño), DTO validado que rechaza campos desconocidos, y un test que prueba que otro usuario recibe 403 o 404.
+- **Visibilidad:** una colección privada responde 404 a quien no es su dueño (no 403, para no revelar que existe). Una colección por enlace exige el token del enlace. Los campos ocultos se quitan en el serializador público, nunca en la app.
+- **Roles:** `user`, `moderator`, `admin`. Ningún endpoint permite a un usuario cambiar su propio rol. El primer administrador se crea con un script.
+- **Better Auth queda detrás de la interfaz `AuthProvider`.** El resto del código no importa `better-auth` directamente. Su integración con NestJS la mantiene la comunidad: fijar versión y revisar al actualizar.
+- **Juego:** los módulos publican eventos de dominio; `game` los consume en una cola y calcula experiencia y logros. Ningún endpoint acepta experiencia enviada por el cliente. Ver `../docs/JUEGO.md`.
+- **Fotos:** el backend entrega una URL prefirmada de corta duración y guarda la referencia. Valida tipo y tamaño. Nunca recibe el archivo.
+- **Ubicación:** solo ciudad o zona. No guardar coordenadas.
+- **Edad:** el chat y el intercambio presencial exigen 18 años cumplidos, comprobados en el servidor.
+- **Borrado de cuenta:** endpoint obligatorio para ambas tiendas. Borra o anonimiza todo y revoca el token de Apple.
+- **Emparejamiento (1.1):** consulta SQL con índices dentro de `trades`; no cargar listas completas en memoria.
+- Nunca guardar secretos en el repo: usar `.env` (ver `.env.example`).
+- Nunca añadir una dependencia sin anotar el motivo en `BITACORA.md`.
+
+## Testing
+
+- Unitarias de `domain` y `application` con Jest, sin base de datos.
+- Integración de la API con Jest + Supertest.
+- Testcontainers para levantar PostgreSQL y Redis reales en las pruebas.
+- Cobertura de 80 % o más en `domain`.
+
+## Comandos
+
+Por definir al crear el proyecto con el CLI de NestJS. Anotarlos aquí en la fase 0: desarrollo, tests, lint, generar migración, aplicar migración, exportar OpenAPI.
+
+## Comandos de Claude en este repo
+
+- `/siguiente`: siguiente tarea `[back]` de `../PLAN.md`.
+- `/modulo <nombre>`: crea un módulo con sus cuatro capas, guard y tests.
+- `/migracion <cambio>`: cambia el esquema con Drizzle Kit siguiendo `docs/MODELO_DATOS.md`.
+
+## Flujo en este repo
+
+- Las tareas de este repo están marcadas `[back]` en `../PLAN.md`.
+- Escribir primero los tests de casos de uso y endpoints (TDD), luego la implementación.
+- Todo endpoint nuevo o modificado debe quedar documentado en OpenAPI (DTO con decoradores de `@nestjs/swagger`).
+- Si cambia un contrato, anotarlo en el registro de contratos de `../PLAN.md` y avisar que la app debe regenerar su cliente.
+- Migraciones: generarlas con Drizzle Kit; nunca editar una migración ya aplicada, crear una nueva.
+- Un módulo de NestJS por dominio. No mezclar lógica de dominios distintos en un mismo servicio.
+- Trabajar siempre en la rama `desarrollo`; pasar a `main` solo lo probado y con confirmación del usuario (ver `../CLAUDE.md`).
+- Registrar en `BITACORA.md` (en este repo) los problemas encontrados y sus soluciones antes de cerrar cada tarea.
+- El plugin `railway` está apagado a propósito hasta la tarea de despliegue de la fase 0. Al llegar, activarlo en `.claude/settings.local.json` y reiniciar la sesión.
