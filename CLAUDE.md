@@ -4,7 +4,7 @@ API de Vitivo en Node.js. Lee también `../CLAUDE.md` para el contexto general y
 
 ## Stack
 
-- Framework: NestJS (TypeScript estricto), como monolito modular.
+- Framework: NestJS 12 (TypeScript estricto, ESM), como monolito modular.
 - Base de datos: PostgreSQL. ORM: Drizzle (migraciones con Drizzle Kit).
 - Autenticación: Better Auth con el adaptador de Drizzle. Correo y contraseña, Google y Apple. Los datos de cuentas viven en el PostgreSQL propio.
 - Colas y caché: Redis con BullMQ.
@@ -51,14 +51,36 @@ test/                   pruebas de integración de la API
 
 ## Testing
 
-- Unitarias de `domain` y `application` con Jest, sin base de datos.
-- Integración de la API con Jest + Supertest.
+Vitest en lugar de Jest, porque NestJS 12 es solo ESM (ver `../docs/adr/ADR-002-herramientas-backend-nestjs-12.md`).
+
+- Unitarias de `domain` y `application` con Vitest, sin base de datos (`*.spec.ts` junto al código).
+- Integración de la API con Vitest + Supertest (`test/*.e2e-spec.ts`).
 - Testcontainers para levantar PostgreSQL y Redis reales en las pruebas.
 - Cobertura de 80 % o más en `domain`.
+- Los mocks son `vi.fn()`, no `jest.fn()`.
+
+## ESM, TypeScript y lint
+
+- El proyecto es ESM nativo (`"type": "module"`): las importaciones relativas terminan en `.js` y se usa `import.meta.dirname` en lugar de `__dirname`.
+- TypeScript estricto, con `noUncheckedIndexedAccess`, `noImplicitOverride` y `noImplicitReturns`. `strictPropertyInitialization` está apagado por las clases DTO de NestJS.
+- ESLint con `typescript-eslint` (`strictTypeChecked`). `eslint.config.mjs` hace cumplir las capas: `domain` y `application` no pueden importar paquetes externos ni capas exteriores. Los `*.spec.ts` quedan exentos.
+- Prettier se ejecuta aparte (`format`, `format:check`).
+- Node 26 o superior (`engines` y `.nvmrc`).
 
 ## Comandos
 
-Por definir al crear el proyecto con el CLI de NestJS. Anotarlos aquí en la fase 0: desarrollo, tests, lint, generar migración, aplicar migración, exportar OpenAPI.
+| Comando | Qué hace |
+|---|---|
+| `npm run start:dev` | API en modo desarrollo con recarga |
+| `npm run build` / `npm run start:prod` | Compilar a `dist/` y ejecutar |
+| `npm test` | Pruebas unitarias (Vitest) |
+| `npm run test:e2e` | Pruebas de integración de la API |
+| `npm run test:cov` | Cobertura |
+| `npm run lint` / `npm run lint:fix` | ESLint |
+| `npm run typecheck` | Tipos sin compilar |
+| `npm run format` / `npm run format:check` | Prettier |
+
+Pendientes de sus tareas en la fase 0: generar migración, aplicar migración y exportar OpenAPI.
 
 ## Comandos de Claude en este repo
 

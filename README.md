@@ -2,7 +2,16 @@
 
 API de Vitivo: NestJS, PostgreSQL con Drizzle, Better Auth, Redis con BullMQ y almacenamiento compatible con S3.
 
-El proyecto se crea en la fase 0 de `../PLAN.md`. Hasta entonces esta carpeta solo contiene la documentación para Claude Code.
+Requiere Node 26 o superior.
+
+```bash
+npm install
+npm run start:dev   # API en http://localhost:3000
+npm test            # pruebas unitarias
+npm run lint
+```
+
+La lista completa de comandos está en `CLAUDE.md`.
 
 - Contexto y reglas: `CLAUDE.md`
 - Modelo de datos: `docs/MODELO_DATOS.md`
