@@ -8,7 +8,7 @@ API de Vitivo en Node.js. Lee también `../CLAUDE.md` para el contexto general y
 - Base de datos: PostgreSQL. ORM: Drizzle (migraciones con Drizzle Kit).
 - Autenticación: Better Auth con el adaptador de Drizzle. Correo y contraseña, Google y Apple. Los datos de cuentas viven en el PostgreSQL propio.
 - Colas y caché: Redis con BullMQ.
-- Archivos: almacenamiento compatible con S3 (Cloudflare R2 en producción, MinIO en local) con URL prefirmadas.
+- Archivos: almacenamiento compatible con S3 (Cloudflare R2 en producción, RustFS en local) con URL prefirmadas. El cliente S3 usa direcciones por ruta (`forcePathStyle: true`), porque RustFS en local no resuelve buckets por subdominio.
 - Tiempo real (versión 1.1): WebSockets de NestJS para el chat.
 - Documentación de la API: OpenAPI con `@nestjs/swagger`; la app genera su cliente tipado desde ella.
 - Hosting: Railway (API, Postgres, Redis). Errores con Sentry.
@@ -79,6 +79,20 @@ Vitest en lugar de Jest, porque NestJS 12 es solo ESM (ver `../docs/adr/ADR-002-
 | `npm run lint` / `npm run lint:fix` | ESLint |
 | `npm run typecheck` | Tipos sin compilar |
 | `npm run format` / `npm run format:check` | Prettier |
+| `npm run services:up` | Levanta PostgreSQL, Redis y RustFS con Docker Compose y espera a que estén sanos |
+| `npm run services:down` | Los detiene (los datos quedan en volúmenes; `docker compose down -v` los borra) |
+| `npm run services:logs` | Registros de los servicios |
+
+### Servicios locales (`docker-compose.yml`)
+
+Las credenciales salen de `.env` (copia de `.env.example`). Los puertos solo escuchan en `127.0.0.1`.
+
+| Servicio | Puerto | Notas |
+|---|---|---|
+| PostgreSQL 18 | 5433 | 5433 y no 5432, porque en esta máquina hay un PostgreSQL de Windows en 5432 |
+| Redis 8 | 6379 | Con AOF, para no perder trabajos de BullMQ |
+| RustFS (S3) | 9000 | El servicio `s3-init` crea el bucket privado `vitivo-photos` |
+| Consola de RustFS | 9001 | `http://localhost:9001/rustfs/console/` |
 
 Pendientes de sus tareas en la fase 0: generar migración, aplicar migración y exportar OpenAPI.
 

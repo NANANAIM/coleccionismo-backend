@@ -2,10 +2,12 @@
 
 API de Vitivo: NestJS, PostgreSQL con Drizzle, Better Auth, Redis con BullMQ y almacenamiento compatible con S3.
 
-Requiere Node 26 o superior.
+Requiere Node 26 o superior y Docker.
 
 ```bash
 npm install
+cp .env.example .env
+npm run services:up # PostgreSQL, Redis y S3 local (RustFS)
 npm run start:dev   # API en http://localhost:3000
 npm test            # pruebas unitarias
 npm run lint
