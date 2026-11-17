@@ -1,0 +1,86 @@
+# Servicios locales de desarrollo: PostgreSQL, Redis y almacenamiento S3 (RustFS).
+# Solo para desarrollo. Producción usa Railway (Postgres, Redis) y Cloudflare R2.
+# Las credenciales salen de .env (copiar desde .env.example). Los puertos solo
+# escuchan en 127.0.0.1.
+
+name: vitivo
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vitivo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vitivo}
+      POSTGRES_DB: ${POSTGRES_DB:-vitivo}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      # Desde PostgreSQL 18 los datos viven bajo /var/lib/postgresql/<versión>.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8.8.4-alpine
+    restart: unless-stopped
+    # AOF para no perder trabajos de BullMQ al reiniciar el contenedor.
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  s3:
+    # Reemplaza a MinIO, que dejó de publicar imágenes gratuitas (ver BITACORA.md).
+    image: rustfs/rustfs:1.0.6
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:-vitivo-dev}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:-vitivo-dev-secret}
+      RUSTFS_ADDRESS: ':9000'
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      RUSTFS_CONSOLE_ADDRESS: ':9001'
+    ports:
+      - '127.0.0.1:${S3_PORT:-9000}:9000'
+      - '127.0.0.1:${S3_CONSOLE_PORT:-9001}:9001'
+    volumes:
+      - s3-data:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:9000/health']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Crea el bucket de fotos (privado) y termina. Es idempotente.
+  s3-init:
+    image: amazon/aws-cli:2.40.4
+    depends_on:
+      s3:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-vitivo-dev}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-vitivo-dev-secret}
+      AWS_DEFAULT_REGION: us-east-1
+      S3_BUCKET: ${S3_BUCKET:-vitivo-photos}
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - >
+        aws --endpoint-url http://s3:9000 s3api head-bucket --bucket "$${S3_BUCKET}" 2>/dev/null
+        || aws --endpoint-url http://s3:9000 s3api create-bucket --bucket "$${S3_BUCKET}"
+        && echo "Bucket $${S3_BUCKET} listo"
+    restart: 'no'
+
+volumes:
+  postgres-data:
+  redis-data:
+  s3-data:

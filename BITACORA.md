@@ -18,6 +18,24 @@ Tipos: `bug`, `entorno`, `librería`, `decisión`, `dependencia`, `solución tem
 
 ## Entradas
 
+### 2026-11-17 · [entorno] PostgreSQL de Windows ocupa el puerto 5432
+- **Tarea:** Fase 0 · Docker Compose local
+- **Problema:** el servicio de Windows `postgresql-x64-18` ya escucha en el puerto 5432
+- **Solución:** el Postgres de Docker se publica en 5433 (`POSTGRES_PORT`), y `DATABASE_URL` de `.env.example` apunta ahí. El servicio de Windows no se tocó
+- **Archivos / commit:** `docker-compose.yml`, `.env.example`
+
+### 2026-11-17 · [decisión] RustFS en lugar de MinIO como S3 local
+- **Tarea:** Fase 0 · Docker Compose local
+- **Problema:** MinIO dejó de publicar imágenes gratuitas: `minio/minio` y `minio/mc` ya no existen en Docker Hub
+- **Solución:** decisión del usuario: `rustfs/rustfs:1.0.6` (Apache 2.0, compatible con S3, con consola). El bucket privado se crea con `amazon/aws-cli:2.40.4` en el servicio de un solo uso `s3-init`. Se probó subir, leer y borrar con credenciales; sin credenciales responde 403. Producción sigue en Cloudflare R2
+- **Pendiente:** en la tarea de URL prefirmadas, el cliente S3 debe usar `forcePathStyle: true` (RustFS en local no resuelve buckets por subdominio)
+
+### 2026-11-17 · [librería] `docker compose up --wait` no espera a que termine `s3-init`
+- **Tarea:** Fase 0 · Docker Compose local
+- **Problema:** `--wait` da por "Healthy" el contenedor `s3-init` en cuanto arranca, antes de que cree el bucket. Termina 1 o 2 segundos después
+- **Solución:** se acepta; el bucket solo hace falta cuando se sube una foto. `docker compose logs s3-init` muestra `Bucket vitivo-photos listo`
+- **Pendiente:** si un test de integración necesita el bucket, crearlo desde el propio test o con Testcontainers
+
 ### 2026-11-17 · [solución temporal] Aviso de `picomatch` sin parche en herramientas de desarrollo
 - **Tarea:** Fase 0 · Crear el proyecto con el CLI de NestJS
 - **Problema:** `npm audit` marca 17 vulnerabilidades altas, todas de un solo aviso: GHSA-fc5q-39xc-vjpf (ReDoS en `picomatch` <=4.0.7)
