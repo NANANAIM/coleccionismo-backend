@@ -79,6 +79,10 @@ Vitest en lugar de Jest, porque NestJS 12 es solo ESM (ver `../docs/adr/ADR-002-
 | `npm run lint` / `npm run lint:fix` | ESLint |
 | `npm run typecheck` | Tipos sin compilar |
 | `npm run format` / `npm run format:check` | Prettier |
+| `npm run db:generate` | Genera una migración desde `src/db/schema.ts` |
+| `npm run db:migrate` | Aplica las migraciones pendientes a `DATABASE_URL` |
+| `npm run db:check` | Comprueba que las migraciones son coherentes |
+| `npm run db:studio` | Drizzle Studio (solo contra la base local) |
 | `npm run services:up` | Levanta PostgreSQL, Redis y RustFS con Docker Compose y espera a que estén sanos |
 | `npm run services:down` | Los detiene (los datos quedan en volúmenes; `docker compose down -v` los borra) |
 | `npm run services:logs` | Registros de los servicios |
@@ -94,7 +98,15 @@ Las credenciales salen de `.env` (copia de `.env.example`). Los puertos solo esc
 | RustFS (S3) | 9000 | El servicio `s3-init` crea el bucket privado `vitivo-photos` |
 | Consola de RustFS | 9001 | `http://localhost:9001/rustfs/console/` |
 
-Pendientes de sus tareas en la fase 0: generar migración, aplicar migración y exportar OpenAPI.
+### Base de datos (`src/db/`)
+
+- `schema.ts`: esquema de Drizzle; `migrations/`: SQL generado por Drizzle Kit (no se edita una migración ya aplicada).
+- `database.ts`: pool de `pg` y cliente Drizzle con `casing: 'snake_case'` (propiedades en camelCase en TypeScript, columnas en snake_case en la base). Expone los tokens `DATABASE` y `DATABASE_POOL`.
+- `database.module.ts`: módulo global de NestJS; cierra el pool al apagar la app. Solo `infrastructure` inyecta `DATABASE`.
+- `DATABASE_URL` se valida al arrancar (`database-url.ts`); `.env` se carga con `process.loadEnvFile` si existe (`load-env.ts`), también en `drizzle.config.ts` y en las pruebas e2e.
+- Las pruebas e2e usan por ahora el PostgreSQL local (`npm run services:up`) y se ejecutan un archivo a la vez; pasarán a Testcontainers en su tarea.
+
+Pendiente de su tarea en la fase 0: exportar OpenAPI.
 
 ## Comandos de Claude en este repo
 
