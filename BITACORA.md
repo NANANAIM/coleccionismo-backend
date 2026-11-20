@@ -18,6 +18,19 @@ Tipos: `bug`, `entorno`, `librería`, `decisión`, `dependencia`, `solución tem
 
 ## Entradas
 
+### 2026-11-20 · [dependencia] Testcontainers para las pruebas e2e
+- **Tarea:** Fase 0 · Vitest, Supertest y Testcontainers
+- **Solución:** `@testcontainers/postgresql` 12.2.2 (desarrollo; trae `testcontainers` 12.2.2). Un *global setup* de Vitest (`test/setup/postgres.global-setup.ts`) levanta `postgres:18.7-alpine` (la misma imagen de `docker-compose.yml`) en un puerto aleatorio, aplica las migraciones y pasa la URL a los workers con `provide`/`inject`; `test/setup/database-env.ts` la pone en `DATABASE_URL`. `vitest.config.e2e.ts` ya no lee `.env`, así que las e2e no pueden tocar la base de desarrollo. Comprobado: con `services:down` las e2e pasan (unos 30 s con la imagen ya descargada) y al terminar no queda ningún contenedor. Sin Docker el error dice «¿Está abierto Docker Desktop?»
+- **Decisión:** Redis con Testcontainers se añade cuando llegue BullMQ (decisión del usuario), no antes
+- **Archivos / commit:** `vitest.config.e2e.ts`, `test/setup/`, `test/testcontainers.e2e-spec.ts`
+
+### 2026-11-20 · [solución temporal] Avisos moderados de `glob` y `minimatch` por Testcontainers
+- **Tarea:** Fase 0 · Vitest, Supertest y Testcontainers
+- **Problema:** `npm audit` pasa de 4 a 11 avisos moderados. Los 7 nuevos son GHSA-3g3m-2fjr-6pw4 (`glob` 10.5.0) y su `minimatch`, que llegan por `testcontainers` → `archiver` → `archiver-utils`
+- **Causa:** `archiver` 7.0.1 todavía depende de `glob` 10. `npm audit fix --force` propone bajar a `@testcontainers/postgresql` 10.10.4
+- **Solución:** se acepta: solo de desarrollo, y `archiver` solo se usa para copiar archivos a contenedores, que no hacemos. CI audita con `--audit-level=high`
+- **Pendiente:** revisar al actualizar `testcontainers`
+
 ### 2026-11-20 · [bug] La API se caía cuando PostgreSQL cerraba una conexión inactiva
 - **Tarea:** Fase 0 · OpenAPI y endpoint `GET /health` (detectado en la prueba manual)
 - **Problema:** al detener el contenedor de PostgreSQL, el proceso de la API terminaba en vez de responder 503 en `/health`, y no volvía cuando la base regresaba
