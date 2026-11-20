@@ -18,6 +18,24 @@ Tipos: `bug`, `entorno`, `librería`, `decisión`, `dependencia`, `solución tem
 
 ## Entradas
 
+### 2026-11-20 · [bug] La API se caía cuando PostgreSQL cerraba una conexión inactiva
+- **Tarea:** Fase 0 · OpenAPI y endpoint `GET /health` (detectado en la prueba manual)
+- **Problema:** al detener el contenedor de PostgreSQL, el proceso de la API terminaba en vez de responder 503 en `/health`, y no volvía cuando la base regresaba
+- **Causa:** `pg` emite `error` en el pool cuando el servidor cierra una conexión inactiva (código `57P01`). Sin un escuchador, Node termina el proceso. Además, el volcado del error incluye los parámetros de conexión con la contraseña
+- **Solución:** `createPool` siempre registra un escuchador de `error`; `DatabaseModule` registra solo el código como aviso (`Conexión inactiva cerrada por PostgreSQL (57P01)`). Tests que lo reproducían antes del arreglo: `src/db/database.spec.ts` (emitir `error` en el pool lanzaba la excepción) y `test/database.e2e-spec.ts` (matar la conexión con `pg_terminate_backend` dejaba un error no manejado). También se añadió `connectionTimeoutMillis: 5000` para no esperar indefinidamente si la base no responde. Prueba manual: con Postgres detenido `/health` da 503, y al volver da 200 sin reiniciar la API
+- **Archivos / commit:** `src/db/database.ts`, `src/db/database.module.ts`
+
+### 2026-11-20 · [librería] `@nestjs/swagger` descarta `security: []`
+- **Tarea:** Fase 0 · OpenAPI y endpoint `GET /health`
+- **Problema:** el test esperaba que `/health` saliera en OpenAPI con `security: []` (sin autenticación). Con `@ApiSecurity({})` sale `[{}]`, que significa "autenticación opcional"; poniendo `[]` en los metadatos, la librería lo filtra por estar vacío
+- **Solución:** se cambió la aserción del test (cambio de requisito, no para forzar que pase): ahora comprueba que ni la operación ni el documento exigen autenticación, que hoy es la forma pública. El decorador `@Public()` solo marca el metadato `isPublic` para el futuro guard global
+- **Pendiente:** en la fase 1, al añadir seguridad global de sesión en OpenAPI, documentar los endpoints `@Public()` como sin autenticación (por ejemplo, ajustando el documento en `buildOpenApiDocument`)
+
+### 2026-11-20 · [dependencia] `@nestjs/swagger` 12.1.2
+- **Tarea:** Fase 0 · OpenAPI y endpoint `GET /health`
+- **Solución:** genera la especificación OpenAPI desde los decoradores; la app generará su cliente tipado desde ella. Swagger UI en `/docs` y JSON en `/docs/json`, solo si `NODE_ENV` no es `production` (comprobado: en producción ambas rutas dan 404). Sus dependencias opcionales `class-validator` y `class-transformer` se instalarán con el primer DTO de entrada
+- **Archivos / commit:** `package.json`, `src/shared/presentation/openapi.ts`
+
 ### 2026-11-20 · [dependencia] Drizzle ORM, pg y Drizzle Kit
 - **Tarea:** Fase 0 · Drizzle y Drizzle Kit conectados a PostgreSQL
 - **Problema:** hacía falta el ORM y las migraciones definidos en el stack

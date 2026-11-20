@@ -106,7 +106,15 @@ Las credenciales salen de `.env` (copia de `.env.example`). Los puertos solo esc
 - `DATABASE_URL` se valida al arrancar (`database-url.ts`); `.env` se carga con `process.loadEnvFile` si existe (`load-env.ts`), también en `drizzle.config.ts` y en las pruebas e2e.
 - Las pruebas e2e usan por ahora el PostgreSQL local (`npm run services:up`) y se ejecutan un archivo a la vez; pasarán a Testcontainers en su tarea.
 
-Pendiente de su tarea en la fase 0: exportar OpenAPI.
+### API y OpenAPI
+
+- `src/app.setup.ts` (`configureApp`): ajustes comunes a `main.ts` y a las pruebas e2e (sin cabecera `X-Powered-By`, ganchos de apagado). Las pruebas e2e lo llaman para probar la misma app que corre en producción.
+- Swagger UI en `/docs` y JSON en `/docs/json`, solo fuera de producción (`src/shared/presentation/openapi.ts`).
+- `@Public()` (`src/shared/presentation/public.decorator.ts`) marca a propósito un endpoint sin sesión. En la fase 1 el guard global exigirá sesión en todo lo que no lo lleve.
+- `GET /health` (módulo `health`): 200 `{status, database}` si la base responde a `select 1` en menos de 3 s; 503 si no. Nunca expone el texto del error.
+- El pool de `pg` siempre tiene escuchador de `error`: sin él, una conexión cerrada por PostgreSQL tumba el proceso. Nunca registrar el objeto de error de `pg`, porque lleva la contraseña.
+
+Pendiente de su tarea en la fase 0: exportar `openapi.json` al repo.
 
 ## Comandos de Claude en este repo
 
