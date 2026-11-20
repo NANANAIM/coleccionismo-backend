@@ -18,6 +18,25 @@ Tipos: `bug`, `entorno`, `librería`, `decisión`, `dependencia`, `solución tem
 
 ## Entradas
 
+### 2026-11-20 · [dependencia] Drizzle ORM, pg y Drizzle Kit
+- **Tarea:** Fase 0 · Drizzle y Drizzle Kit conectados a PostgreSQL
+- **Problema:** hacía falta el ORM y las migraciones definidos en el stack
+- **Solución:** `drizzle-orm` 0.45.4 y `pg` 8.23.1 (producción); `drizzle-kit` 0.31.11 y `@types/pg` 8.23.1 (desarrollo). Son las últimas estables: la 1.0 de Drizzle sigue en versión candidata (`1.0.0-rc.5`) y no se usa. Se eligió `pg` (node-postgres) en lugar de `postgres.js` por ser el controlador más probado con Drizzle y con el adaptador de Better Auth. No se añadió `@nestjs/config`: `.env` se carga con `process.loadEnvFile` de Node (`src/db/load-env.ts`) solo si el archivo existe, sin pisar variables ya definidas
+- **Archivos / commit:** `package.json`, `drizzle.config.ts`, `src/db/`
+
+### 2026-11-20 · [solución temporal] Aviso moderado de `esbuild` por Drizzle Kit
+- **Tarea:** Fase 0 · Drizzle y Drizzle Kit conectados a PostgreSQL
+- **Problema:** `npm audit` marca 4 avisos moderados, todos de GHSA-67mh-4wv8-2f99 (`esbuild` <=0.24.2)
+- **Causa:** `drizzle-kit` 0.31.11 todavía depende de `@esbuild-kit/esm-loader`, que trae `esbuild` 0.18.20. `npm audit fix --force` propone bajar a `drizzle-kit` 0.18.1, que no tiene sentido
+- **Solución:** se acepta: el aviso afecta al servidor de desarrollo de `esbuild` (`serve`), que Drizzle Kit no usa, y es solo de desarrollo. CI audita con `--audit-level=high`, así que no bloquea
+- **Pendiente:** revisar al actualizar `drizzle-kit` (la 1.0 quita `@esbuild-kit`)
+
+### 2026-11-20 · [librería] La migración vacía se genera con `--custom`
+- **Tarea:** Fase 0 · Drizzle y Drizzle Kit conectados a PostgreSQL
+- **Problema:** con el esquema vacío, `drizzle-kit generate` responde «No schema changes» y no crea archivo
+- **Solución:** `npx drizzle-kit generate --custom --name=init` crea `0000_init.sql` (solo un comentario) y su instantánea. Se aplicó con `npm run db:migrate`; `drizzle.__drizzle_migrations` tiene una fila. Las migraciones siguientes salen normales de `npm run db:generate`
+- **Archivos / commit:** `src/db/migrations/`
+
 ### 2026-11-20 · [solución temporal] Resuelto: el aviso de `picomatch` fue retirado
 - **Tarea:** pendiente de la entrada del 2026-11-17 sobre `picomatch`
 - **Problema:** quedaba pendiente actualizar `picomatch` cuando saliera un parche, y auditar en CI con `--omit=dev`
