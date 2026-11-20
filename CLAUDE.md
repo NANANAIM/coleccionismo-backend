@@ -116,6 +116,12 @@ Las credenciales salen de `.env` (copia de `.env.example`). Los puertos solo esc
 
 Pendiente de su tarea en la fase 0: exportar `openapi.json` al repo.
 
+## CI (`.github/workflows/ci.yml`)
+
+- Se ejecuta en cada pull request y en cada push a `desarrollo`. Trabajo `quality`: `npm ci`, tipos, lint, Prettier, unitarias, build y e2e. Trabajo `secrets`: gitleaks sobre todo el historial.
+- Las acciones se fijan por hash de commit con la versión en un comentario; gitleaks se descarga con versión y SHA-256 fijados. Al actualizar, cambiar los dos juntos.
+- Si gitleaks encuentra un secreto, no basta con borrarlo: hay que cambiarlo en el servicio (rotarlo), porque sigue en el historial.
+
 ## Comandos de Claude en este repo
 
 - `/siguiente`: siguiente tarea `[back]` de `../PLAN.md`.

@@ -18,6 +18,13 @@ Tipos: `bug`, `entorno`, `librería`, `decisión`, `dependencia`, `solución tem
 
 ## Entradas
 
+### 2026-11-20 · [decisión] CI con GitHub Actions y gitleaks como programa directo
+- **Tarea:** Fase 0 · GitHub Actions: lint, tipos, tests y gitleaks
+- **Solución:** `.github/workflows/ci.yml` se ejecuta en cada pull request y en cada push a `desarrollo`, con dos trabajos en paralelo: `quality` (tipos, lint, Prettier, unitarias, build y e2e con Testcontainers) y `secrets` (gitleaks sobre todo el historial, `fetch-depth: 0`). gitleaks 8.30.1 se descarga como programa y se verifica su SHA-256 fijado en el flujo, en lugar de usar `gitleaks-action`: la versión queda fijada y no depende de la licencia que esa acción exige a organizaciones. `actions/checkout` y `actions/setup-node` van fijadas por hash de commit; permisos `contents: read`; un push nuevo cancela la ejecución anterior de la misma rama
+- **Comprobación:** antes de subir, gitleaks local sobre el historial (8 commits) y los archivos: sin hallazgos. Para no confiar en un verde vacío, en un repo desechable gitleaks detectó un token de GitHub falso aunque se había borrado en un commit posterior, y terminó con código 1
+- **Pendiente:** el repo es privado; cada ejecución consume minutos del cupo gratuito de GitHub Actions (2.000 al mes). Al actualizar acciones, actualizar hash y comentario de versión juntos
+- **Archivos / commit:** `.github/workflows/ci.yml`
+
 ### 2026-11-20 · [dependencia] Testcontainers para las pruebas e2e
 - **Tarea:** Fase 0 · Vitest, Supertest y Testcontainers
 - **Solución:** `@testcontainers/postgresql` 12.2.2 (desarrollo; trae `testcontainers` 12.2.2). Un *global setup* de Vitest (`test/setup/postgres.global-setup.ts`) levanta `postgres:18.7-alpine` (la misma imagen de `docker-compose.yml`) en un puerto aleatorio, aplica las migraciones y pasa la URL a los workers con `provide`/`inject`; `test/setup/database-env.ts` la pone en `DATABASE_URL`. `vitest.config.e2e.ts` ya no lee `.env`, así que las e2e no pueden tocar la base de desarrollo. Comprobado: con `services:down` las e2e pasan (unos 30 s con la imagen ya descargada) y al terminar no queda ningún contenedor. Sin Docker el error dice «¿Está abierto Docker Desktop?»
