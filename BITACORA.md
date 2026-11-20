@@ -18,6 +18,13 @@ Tipos: `bug`, `entorno`, `librería`, `decisión`, `dependencia`, `solución tem
 
 ## Entradas
 
+### 2026-11-20 · [solución temporal] Resuelto: el aviso de `picomatch` fue retirado
+- **Tarea:** pendiente de la entrada del 2026-11-17 sobre `picomatch`
+- **Problema:** quedaba pendiente actualizar `picomatch` cuando saliera un parche, y auditar en CI con `--omit=dev`
+- **Causa:** GitHub retiró el aviso GHSA-fc5q-39xc-vjpf el 2026-11-18 (`withdrawn_at` en `gh api advisories/GHSA-fc5q-39xc-vjpf`). No era una vulnerabilidad válida
+- **Solución:** sin cambios en el código. `npm audit` y `npm audit --omit=dev` dan 0 vulnerabilidades con `picomatch` 4.0.7. En CI se audita todo el árbol (`npm audit --audit-level=high`), sin `--omit=dev`
+- **Archivos / commit:** solo esta entrada
+
 ### 2026-11-17 · [entorno] PostgreSQL de Windows ocupa el puerto 5432
 - **Tarea:** Fase 0 · Docker Compose local
 - **Problema:** el servicio de Windows `postgresql-x64-18` ya escucha en el puerto 5432
