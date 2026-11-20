@@ -1,6 +1,7 @@
 import {
   Global,
   Inject,
+  Logger,
   Module,
   type OnApplicationShutdown,
 } from '@nestjs/common';
@@ -18,7 +19,18 @@ import { readDatabaseUrl } from './database-url.js';
   providers: [
     {
       provide: DATABASE_POOL,
-      useFactory: (): pg.Pool => createPool(readDatabaseUrl(process.env)),
+      useFactory: (): pg.Pool => {
+        const logger = new Logger('Database');
+        // Log only the code: the error object carries the connection
+        // parameters, password included.
+        return createPool(readDatabaseUrl(process.env), (error) => {
+          const code =
+            'code' in error && typeof error.code === 'string'
+              ? error.code
+              : 'unknown';
+          logger.warn(`Conexión inactiva cerrada por PostgreSQL (${code})`);
+        });
+      },
     },
     {
       provide: DATABASE,
