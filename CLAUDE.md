@@ -104,7 +104,7 @@ Las credenciales salen de `.env` (copia de `.env.example`). Los puertos solo esc
 - `database.ts`: pool de `pg` y cliente Drizzle con `casing: 'snake_case'` (propiedades en camelCase en TypeScript, columnas en snake_case en la base). Expone los tokens `DATABASE` y `DATABASE_POOL`.
 - `database.module.ts`: módulo global de NestJS; cierra el pool al apagar la app. Solo `infrastructure` inyecta `DATABASE`.
 - `DATABASE_URL` se valida al arrancar (`database-url.ts`); `.env` se carga con `process.loadEnvFile` si existe (`load-env.ts`), también en `drizzle.config.ts` y en las pruebas e2e.
-- Las pruebas e2e usan por ahora el PostgreSQL local (`npm run services:up`) y se ejecutan un archivo a la vez; pasarán a Testcontainers en su tarea.
+- Las pruebas e2e usan un PostgreSQL desechable de Testcontainers (`test/setup/postgres.global-setup.ts`), con las migraciones aplicadas. Solo necesitan Docker abierto, no `services:up`, y nunca leen `.env`. Se ejecutan un archivo a la vez porque comparten la base: cada test deja la base como la encontró o usa datos propios. Redis se añadirá al global setup cuando llegue BullMQ.
 
 ### API y OpenAPI
 
