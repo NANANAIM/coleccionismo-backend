@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 export default defineConfig({
   // Resolves the path aliases declared in tsconfig.json, including the ones
@@ -8,6 +8,8 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.spec.ts'],
+    // A Stryker sandbox holds a full copy of the repo, specs included.
+    exclude: [...configDefaults.exclude, '.stryker-tmp/**'],
     coverage: {
       provider: 'v8',
       // Measure every source file, not only the ones a test imports:

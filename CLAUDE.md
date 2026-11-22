@@ -58,6 +58,8 @@ Vitest en lugar de Jest, porque NestJS 12 es solo ESM (ver `../docs/adr/ADR-002-
 - Testcontainers para levantar PostgreSQL y Redis reales en las pruebas.
 - Umbrales de cobertura de líneas en `vitest.config.ts` (`docs/CALIDAD.md`): `src/**/domain/**` 90 % y `src/**/application/**` 80 %. Se mide todo `src/` (`coverage.include`), así que un archivo sin tests cuenta como 0 %. `npm run test:cov` falla si no se cumplen, y el CI lo ejecuta junto con `npm audit --audit-level=high`.
 - Los mocks son `vi.fn()`, no `jest.fn()`.
+- Mutación con Stryker sobre `src/**/domain/**` (`stryker.config.json`, `npm run test:mutation`): objetivo 70 %, mínimo 60 % (`break`). Usa el runner de Vitest con `vitest.config.ts`, sin Docker. No va en cada pull request: `.github/workflows/mutation.yml` lo ejecuta los lunes a las 06:00 UTC y a mano, y sube el informe HTML como artefacto. En local, el informe queda en `reports/mutation/index.html`.
+- `.stryker-tmp/` (sandbox de Stryker, una copia completa del repo) está excluido de ESLint, Vitest y TypeScript. Si una ejecución se corta, el sandbox puede quedar; se borra a mano sin problema.
 
 ## ESM, TypeScript y lint
 
@@ -76,6 +78,7 @@ Vitest en lugar de Jest, porque NestJS 12 es solo ESM (ver `../docs/adr/ADR-002-
 | `npm test` | Pruebas unitarias (Vitest) |
 | `npm run test:e2e` | Pruebas de integración de la API |
 | `npm run test:cov` | Cobertura |
+| `npm run test:mutation` | Pruebas de mutación de `domain` (Stryker) |
 | `npm run lint` / `npm run lint:fix` | ESLint |
 | `npm run typecheck` | Tipos sin compilar |
 | `npm run format` / `npm run format:check` | Prettier |
@@ -121,6 +124,7 @@ Las credenciales salen de `.env` (copia de `.env.example`). Los puertos solo esc
 ## CI (`.github/workflows/ci.yml`)
 
 - Se ejecuta en cada pull request y en cada push a `desarrollo`. Trabajo `quality`: `npm ci`, `npm audit --audit-level=high`, tipos, lint, Prettier, unitarias con umbrales de cobertura (`test:cov`), build, contrato (`openapi:check`) y e2e. Trabajo `secrets`: gitleaks sobre todo el historial.
+- `.github/workflows/mutation.yml`: Stryker semanal y manual (ver Testing).
 - Las acciones se fijan por hash de commit con la versión en un comentario; gitleaks se descarga con versión y SHA-256 fijados. Al actualizar, cambiar los dos juntos.
 - Si gitleaks encuentra un secreto, no basta con borrarlo: hay que cambiarlo en el servicio (rotarlo), porque sigue en el historial.
 

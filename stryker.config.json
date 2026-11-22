@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "Mutación de domain (docs/CALIDAD.md, sección 4): 70 % objetivo, 60 % mínimo. npm run test:mutation",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.config.ts"
+  },
+  "mutate": ["src/**/domain/**/*.ts", "!src/**/*.spec.ts"],
+  "coverageAnalysis": "perTest",
+  "thresholds": {
+    "high": 70,
+    "low": 60,
+    "break": 60
+  },
+  "reporters": ["clear-text", "progress", "html"],
+  "htmlReporter": {
+    "fileName": "reports/mutation/index.html"
+  },
+  "tempDirName": ".stryker-tmp"
+}

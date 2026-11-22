@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 // e2e suites never read .env: their database comes from Testcontainers
 // (test/setup/postgres.global-setup.ts), so they cannot touch the
@@ -9,6 +9,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
+    exclude: [...configDefaults.exclude, '.stryker-tmp/**'],
     globalSetup: ['./test/setup/postgres.global-setup.ts'],
     setupFiles: ['./test/setup/database-env.ts'],
     // Starting the container can take a while on the first run (image pull).

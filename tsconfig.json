@@ -28,5 +28,6 @@
     "noFallthroughCasesInSwitch": true,
     "useUnknownInCatchVariables": true,
     "forceConsistentCasingInFileNames": true
-  }
+  },
+  "exclude": ["node_modules", "dist", ".stryker-tmp", "reports"]
 }
