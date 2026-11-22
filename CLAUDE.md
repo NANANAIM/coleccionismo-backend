@@ -83,6 +83,8 @@ Vitest en lugar de Jest, porque NestJS 12 es solo ESM (ver `../docs/adr/ADR-002-
 | `npm run db:migrate` | Aplica las migraciones pendientes a `DATABASE_URL` |
 | `npm run db:check` | Comprueba que las migraciones son coherentes |
 | `npm run db:studio` | Drizzle Studio (solo contra la base local) |
+| `npm run openapi:export` | Compila y escribe `openapi.json` desde el código |
+| `npm run openapi:check` | Regenera `openapi.json` y falla si no coincide con el de git |
 | `npm run services:up` | Levanta PostgreSQL, Redis y RustFS con Docker Compose y espera a que estén sanos |
 | `npm run services:down` | Los detiene (los datos quedan en volúmenes; `docker compose down -v` los borra) |
 | `npm run services:logs` | Registros de los servicios |
@@ -114,11 +116,11 @@ Las credenciales salen de `.env` (copia de `.env.example`). Los puertos solo esc
 - `GET /health` (módulo `health`): 200 `{status, database}` si la base responde a `select 1` en menos de 3 s; 503 si no. Nunca expone el texto del error.
 - El pool de `pg` siempre tiene escuchador de `error`: sin él, una conexión cerrada por PostgreSQL tumba el proceso. Nunca registrar el objeto de error de `pg`, porque lleva la contraseña.
 
-Pendiente de su tarea en la fase 0: exportar `openapi.json` al repo.
+- `openapi.json` (raíz del repo) es el contrato del que la app genera su cliente. **Todo cambio de endpoint o DTO termina con `npm run openapi:export` y el archivo en el mismo commit.** `src/openapi-export.ts` compila con `tsc` y arranca NestJS en modo `preview` (sin ejecutar providers), así que no necesita base de datos ni `.env`. `npm run openapi:check` regenera y falla si el archivo no está en git o difiere; lo ejecuta el CI, y el e2e `test/openapi-contract.e2e-spec.ts` lo comprueba también en local.
 
 ## CI (`.github/workflows/ci.yml`)
 
-- Se ejecuta en cada pull request y en cada push a `desarrollo`. Trabajo `quality`: `npm ci`, `npm audit --audit-level=high`, tipos, lint, Prettier, unitarias con umbrales de cobertura (`test:cov`), build y e2e. Trabajo `secrets`: gitleaks sobre todo el historial.
+- Se ejecuta en cada pull request y en cada push a `desarrollo`. Trabajo `quality`: `npm ci`, `npm audit --audit-level=high`, tipos, lint, Prettier, unitarias con umbrales de cobertura (`test:cov`), build, contrato (`openapi:check`) y e2e. Trabajo `secrets`: gitleaks sobre todo el historial.
 - Las acciones se fijan por hash de commit con la versión en un comentario; gitleaks se descarga con versión y SHA-256 fijados. Al actualizar, cambiar los dos juntos.
 - Si gitleaks encuentra un secreto, no basta con borrarlo: hay que cambiarlo en el servicio (rotarlo), porque sigue en el historial.
 

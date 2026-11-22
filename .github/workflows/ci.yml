@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   quality:
-    name: Auditoría, tipos, lint, formato, tests con cobertura y build
+    name: Auditoría, tipos, lint, formato, tests con cobertura, build y contrato
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -42,6 +42,9 @@ jobs:
       # 80 %; vitest.config.ts). Si no se cumplen, el CI falla.
       - run: npm run test:cov
       - run: npm run build
+      # openapi.json (del que la app genera su cliente) debe coincidir con el
+      # código. Si falla: npm run openapi:export y subir el archivo.
+      - run: npm run openapi:check
       # PostgreSQL real con Testcontainers, sobre el Docker del runner.
       - run: npm run test:e2e
 

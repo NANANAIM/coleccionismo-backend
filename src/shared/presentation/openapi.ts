@@ -16,6 +16,15 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
   return SwaggerModule.createDocument(app, config);
 }
 
+/**
+ * Text written to openapi.json: two-space indentation and a final newline,
+ * so the committed file is stable and its diffs are readable.
+ */
+export function serializeOpenApiDocument(document: OpenAPIObject): string {
+  return `${JSON.stringify(document, null, 2)}
+`;
+}
+
 /** Serves Swagger UI at /docs and the JSON at /docs/json. */
 export function setupOpenApi(app: INestApplication): void {
   SwaggerModule.setup('docs', app, () => buildOpenApiDocument(app), {

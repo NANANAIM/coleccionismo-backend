@@ -18,6 +18,13 @@ Tipos: `bug`, `entorno`, `librería`, `decisión`, `dependencia`, `solución tem
 
 ## Entradas
 
+### 2026-11-22 · [decisión] `openapi.json` exportado al repo y comprobado en CI
+- **Tarea:** Fase 0 · Exportar `openapi.json` al repo y comprobar en CI que coincide con el código
+- **Solución:** `src/openapi-export.ts` (`npm run openapi:export`) compila con `nest build` y escribe `openapi.json` en la raíz, con dos espacios de sangría y salto de línea final (`serializeOpenApiDocument`). Usa `NestFactory.create(AppModule, { preview: true })`: NestJS arma el grafo de módulos sin ejecutar los providers, así que el pool de `pg` no se crea y no hace falta `DATABASE_URL`. Se exporta desde `dist/` y no con Vite porque el documento sale de los metadatos de decoradores, y así es el mismo compilador que en producción. `npm run openapi:check` regenera el archivo y ejecuta `git ls-files --error-unmatch` y `git diff --exit-code`. El CI lo ejecuta después del build. El e2e `test/openapi-contract.e2e-spec.ts` compara el archivo con el documento que genera la app
+- **Problemas:** (1) `git diff --exit-code` sola da 0 si el archivo no está en git: un `openapi.json` nunca subido habría pasado el check. Por eso se añadió `git ls-files --error-unmatch`. (2) La regla `@typescript-eslint/no-unsafe-class-instance-assignment` marca el objeto de opciones de `NestFactory.create`, porque `NestApplicationContextOptions` es una clase solo con campos que Nest no exporta en su entrada pública. Se desactivó en esa línea con el motivo escrito. (3) `prettier --write src` reformateó los JSON de `src/db/migrations/meta`; se restauraron con git. No usar `--write` sobre `src` entero: usar `npm run format`, que solo toca `*.ts`
+- **Comprobación:** el e2e falló primero con ENOENT (el archivo no existía). La exportación corrió sin `DATABASE_URL` en el entorno. Con el archivo sin agregar a git, el check salió con 1. Al cambiar a propósito una descripción en `health.controller.ts`, el check salió con 1 y mostró el diff; sin exportar, el e2e también falló. Restaurado, todo pasa. A mano: el `/docs/json` que sirve la API compilada es igual a `openapi.json`. Docker Desktop estaba cerrado y hubo que abrirlo para las e2e
+- **Archivos / commit:** `src/openapi-export.ts`, `src/shared/presentation/openapi.ts`, `openapi.json`, `package.json`, `test/openapi-contract.e2e-spec.ts`, `.github/workflows/ci.yml`
+
 ### 2026-11-22 · [decisión] Umbrales de cobertura por capa y `npm audit` en CI
 - **Tarea:** Fase 0 · Umbrales de cobertura en CI y `npm audit`
 - **Problema:** por defecto Vitest solo mide los archivos que importa algún test, así que un archivo de `domain` sin tests no aparecería en el informe y no bajaría el porcentaje

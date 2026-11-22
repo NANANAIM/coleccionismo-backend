@@ -28,7 +28,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:check": "drizzle-kit check",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "openapi:export": "nest build && node dist/openapi-export.js",
+    "openapi:check": "npm run openapi:export && git ls-files --error-unmatch openapi.json && git diff --exit-code -- openapi.json"
   },
   "dependencies": {
     "@nestjs/common": "12.5.1",
