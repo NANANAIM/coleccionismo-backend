@@ -56,7 +56,7 @@ Vitest en lugar de Jest, porque NestJS 12 es solo ESM (ver `../docs/adr/ADR-002-
 - Unitarias de `domain` y `application` con Vitest, sin base de datos (`*.spec.ts` junto al código).
 - Integración de la API con Vitest + Supertest (`test/*.e2e-spec.ts`).
 - Testcontainers para levantar PostgreSQL y Redis reales en las pruebas.
-- Cobertura de 80 % o más en `domain`.
+- Umbrales de cobertura de líneas en `vitest.config.ts` (`docs/CALIDAD.md`): `src/**/domain/**` 90 % y `src/**/application/**` 80 %. Se mide todo `src/` (`coverage.include`), así que un archivo sin tests cuenta como 0 %. `npm run test:cov` falla si no se cumplen, y el CI lo ejecuta junto con `npm audit --audit-level=high`.
 - Los mocks son `vi.fn()`, no `jest.fn()`.
 
 ## ESM, TypeScript y lint
@@ -118,7 +118,7 @@ Pendiente de su tarea en la fase 0: exportar `openapi.json` al repo.
 
 ## CI (`.github/workflows/ci.yml`)
 
-- Se ejecuta en cada pull request y en cada push a `desarrollo`. Trabajo `quality`: `npm ci`, tipos, lint, Prettier, unitarias, build y e2e. Trabajo `secrets`: gitleaks sobre todo el historial.
+- Se ejecuta en cada pull request y en cada push a `desarrollo`. Trabajo `quality`: `npm ci`, `npm audit --audit-level=high`, tipos, lint, Prettier, unitarias con umbrales de cobertura (`test:cov`), build y e2e. Trabajo `secrets`: gitleaks sobre todo el historial.
 - Las acciones se fijan por hash de commit con la versión en un comentario; gitleaks se descarga con versión y SHA-256 fijados. Al actualizar, cambiar los dos juntos.
 - Si gitleaks encuentra un secreto, no basta con borrarlo: hay que cambiarlo en el servicio (rotarlo), porque sigue en el historial.
 

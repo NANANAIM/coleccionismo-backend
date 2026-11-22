@@ -1,5 +1,4 @@
 # Integración continua (docs/CALIDAD.md, sección 3: puertas de calidad).
-# npm audit y umbrales de cobertura se añaden en su propia tarea.
 name: CI
 
 on:
@@ -18,7 +17,7 @@ permissions:
 
 jobs:
   quality:
-    name: Tipos, lint, formato, tests y build
+    name: Auditoría, tipos, lint, formato, tests con cobertura y build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -33,10 +32,15 @@ jobs:
           cache: npm
 
       - run: npm ci
+      # Falla con avisos altos o críticos. Los moderados aceptados están
+      # explicados en BITACORA.md.
+      - run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
-      - run: npm test
+      # Tests unitarios con umbrales de cobertura (domain 90 %, application
+      # 80 %; vitest.config.ts). Si no se cumplen, el CI falla.
+      - run: npm run test:cov
       - run: npm run build
       # PostgreSQL real con Testcontainers, sobre el Docker del runner.
       - run: npm run test:e2e

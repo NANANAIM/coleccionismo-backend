@@ -18,6 +18,13 @@ Tipos: `bug`, `entorno`, `librería`, `decisión`, `dependencia`, `solución tem
 
 ## Entradas
 
+### 2026-11-22 · [decisión] Umbrales de cobertura por capa y `npm audit` en CI
+- **Tarea:** Fase 0 · Umbrales de cobertura en CI y `npm audit`
+- **Problema:** por defecto Vitest solo mide los archivos que importa algún test, así que un archivo de `domain` sin tests no aparecería en el informe y no bajaría el porcentaje
+- **Solución:** en `vitest.config.ts`, `coverage.include: ['src/**/*.ts']` (sin `*.spec.ts` ni migraciones) para medir todo el código, y umbrales por glob: `src/**/domain/**` 90 % de líneas y `src/**/application/**` 80 % (`docs/CALIDAD.md`, sección 4). El CI cambia `npm test` por `npm run test:cov` y añade `npm audit --audit-level=high` justo después de `npm ci`. No se añadió ninguna dependencia: `@vitest/coverage-v8` ya estaba instalado
+- **Comprobación:** con un archivo temporal sin tests en `health/domain`, `test:cov` terminó con «Coverage for lines (25%) does not meet "src/**/domain/**" threshold (90%)» y código 1. Ya sin ese archivo pasa: `domain` 100 % y `application` 92,3 %. La constante `DATABASE_PING` de `database-ping.ts` cuenta como línea sin cubrir, porque solo la usa el módulo de NestJS. `npm audit --audit-level=high` sale con 0 (hay 11 avisos moderados, ya aceptados más abajo) y con `--audit-level=moderate` sale con 1, así que el nivel sí filtra
+- **Archivos / commit:** `vitest.config.ts`, `.github/workflows/ci.yml`
+
 ### 2026-11-20 · [decisión] CI con GitHub Actions y gitleaks como programa directo
 - **Tarea:** Fase 0 · GitHub Actions: lint, tipos, tests y gitleaks
 - **Solución:** `.github/workflows/ci.yml` se ejecuta en cada pull request y en cada push a `desarrollo`, con dos trabajos en paralelo: `quality` (tipos, lint, Prettier, unitarias, build y e2e con Testcontainers) y `secrets` (gitleaks sobre todo el historial, `fetch-depth: 0`). gitleaks 8.30.1 se descarga como programa y se verifica su SHA-256 fijado en el flujo, en lugar de usar `gitleaks-action`: la versión queda fijada y no depende de la licencia que esa acción exige a organizaciones. `actions/checkout` y `actions/setup-node` van fijadas por hash de commit; permisos `contents: read`; un push nuevo cancela la ejecución anterior de la misma rama
