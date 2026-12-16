@@ -49,6 +49,15 @@ describe('CORS (e2e)', () => {
       expect(response.headers['access-control-allow-origin']).toBe(ALLOWED);
     });
 
+    it('lets a listed origin send the session cookie (credentials)', async () => {
+      const response = await request(app.getHttpServer())
+        .options('/auth/get-session')
+        .set('Origin', ALLOWED)
+        .set('Access-Control-Request-Method', 'GET');
+      expect(response.headers['access-control-allow-origin']).toBe(ALLOWED);
+      expect(response.headers['access-control-allow-credentials']).toBe('true');
+    });
+
     it('gives no CORS permission to any other origin', async () => {
       const response = await request(app.getHttpServer())
         .get('/health')

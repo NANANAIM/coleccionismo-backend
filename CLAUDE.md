@@ -122,6 +122,14 @@ Las credenciales salen de `.env` (copia de `.env.example`). Los puertos solo esc
 - `GET /health` (módulo `health`): 200 `{status, database}` si la base responde a `select 1` en menos de 3 s; 503 si no. Nunca expone el texto del error.
 - El pool de `pg` siempre tiene escuchador de `error`: sin él, una conexión cerrada por PostgreSQL tumba el proceso. Nunca registrar el objeto de error de `pg`, porque lleva la contraseña.
 
+### Autenticación (`src/modules/auth/`)
+
+- Better Auth se configura solo en `infrastructure/better-auth.ts` y se monta con `toNodeHandler` en `/auth/*` desde `configureApp` (`presentation/mount-auth.ts`), **antes de `app.init()`**, para quedar delante del body parser de Nest. No usar `@thallesp/nestjs-better-auth`. Sus rutas no van en `openapi.json`.
+- Tablas `user`, `session`, `account` y `verification` en `src/db/schema.ts`, escritas a mano con las columnas de la versión fijada y UUID de PostgreSQL. Al actualizar Better Auth, comparar con `npx auth@<versión> generate` y migrar si cambian.
+- `BETTER_AUTH_SECRET` (32 caracteres o más) y `BETTER_AUTH_URL` se validan al arrancar (`auth-config.ts`; https obligatorio en producción); `trustedOrigins` sale de `CORS_ORIGINS`, y CORS va con `credentials: true`.
+- Los correos pasan por la interfaz `EmailSender` (`application/email-sender.ts`) y nunca se esperan dentro de Better Auth (para no revelar por tiempo si un correo tiene cuenta). Hasta elegir proveedor, `LoggingEmailSender` los escribe en el registro solo con `NODE_ENV` igual a `development` o `test`. Los e2e sustituyen `EMAIL_SENDER` para leer los enlaces.
+- **Solo pasan las rutas de `presentation/auth-routes.ts`**; el resto de `/auth/*` responde 404, también las que agregue una versión nueva de Better Auth. Una ruta se abre a propósito, cuando entra en el contrato, con su test e2e. `disabledPaths` (`delete-user`, `update-user`, `change-email`) queda como segunda barrera: los cambios de cuenta van por `/me`. Cambiar la contraseña con el enlace cierra todas las sesiones. `freshAge` es de 5 minutos (`DELETE /me`).
+
 - `openapi.json` (raíz del repo) es el contrato del que la app genera su cliente. **Todo cambio de endpoint o DTO termina con `npm run openapi:export` y el archivo en el mismo commit.** `src/openapi-export.ts` compila con `tsc` y arranca NestJS en modo `preview` (sin ejecutar providers), así que no necesita base de datos ni `.env`. `npm run openapi:check` regenera y falla si el archivo no está en git o difiere; lo ejecuta el CI, y el e2e `test/openapi-contract.e2e-spec.ts` lo comprueba también en local.
 
 ## CI (`.github/workflows/ci.yml`)
