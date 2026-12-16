@@ -117,6 +117,7 @@ Las credenciales salen de `.env` (copia de `.env.example`). Los puertos solo esc
 
 - `src/app.setup.ts` (`configureApp`): ajustes comunes a `main.ts` y a las pruebas e2e (sin cabecera `X-Powered-By`, ganchos de apagado). Las pruebas e2e lo llaman para probar la misma app que corre en producción.
 - Swagger UI en `/docs` y JSON en `/docs/json`, solo fuera de producción (`src/shared/presentation/openapi.ts`).
+- CORS: solo los orígenes exactos de `CORS_ORIGINS` (lista separada por comas, sin comodín; vacío no permite ninguno). Lo aplica `configureApp` (`src/shared/presentation/cors.ts`) y un valor inválido detiene el arranque sin mostrarlo. Solo lo necesita la app web: iOS y Android no usan CORS. En local, `http://localhost:8081`; en Railway, el dominio de la web cuando exista.
 - `@Public()` (`src/shared/presentation/public.decorator.ts`) marca a propósito un endpoint sin sesión. En la fase 1 el guard global exigirá sesión en todo lo que no lo lleve.
 - `GET /health` (módulo `health`): 200 `{status, database}` si la base responde a `select 1` en menos de 3 s; 503 si no. Nunca expone el texto del error.
 - El pool de `pg` siempre tiene escuchador de `error`: sin él, una conexión cerrada por PostgreSQL tumba el proceso. Nunca registrar el objeto de error de `pg`, porque lleva la contraseña.

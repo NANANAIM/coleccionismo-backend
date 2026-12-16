@@ -18,6 +18,13 @@ Tipos: `bug`, `entorno`, `librería`, `decisión`, `dependencia`, `solución tem
 
 ## Entradas
 
+### 2026-12-16 · [decisión] CORS solo para los orígenes de `CORS_ORIGINS`
+- **Tarea:** Fase 0 · [general] Prueba de punta a punta con `GET /health` (parte web)
+- **Problema:** la app web (`localhost:8081`) no podía leer las respuestas de la API (`localhost:3000`): el backend no tenía CORS
+- **Solución:** `parseCorsOrigins` (`src/shared/presentation/cors.ts`, 6 tests) lee `CORS_ORIGINS`: orígenes http(s) exactos separados por comas, sin comodín, ruta ni credenciales; si alguno es inválido, el arranque falla con un mensaje que no repite el valor. `configureApp(app, env)` activa CORS solo con esa lista. e2e `test/cors.e2e-spec.ts`: un origen listado recibe la cabecera, también en la petición previa (OPTIONS); otro origen no; sin la variable, nadie. `CORS_ORIGINS` agregada a `.env.example`
+- **Archivos / commit:** `18179e6`
+- **Pendiente:** `npm audit --audit-level=high` falla por avisos nuevos (crítico en `cross-spawn`, alto en `minimatch` vía `@nestjs/cli` 12.0.13; corrección en 12.0.15). No los trajo este cambio; quedan como tarea en `../PLAN.md`
+
 ### 2026-11-22 · [dependencia] Stryker para las pruebas de mutación de `domain`
 - **Tarea:** Fase 0 · Stryker sobre `domain` con su comando y una ejecución semanal en GitHub Actions
 - **Motivo:** la cobertura solo dice qué líneas se ejecutaron. La mutación mide si los tests detectan cambios en el código (`docs/CALIDAD.md`, sección 4)
