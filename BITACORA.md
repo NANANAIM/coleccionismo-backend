@@ -18,6 +18,12 @@ Tipos: `bug`, `entorno`, `librería`, `decisión`, `dependencia`, `solución tem
 
 ## Entradas
 
+### 2026-12-16 · [entorno] El CI no pudo descargar la imagen de PostgreSQL de Docker Hub
+- **Tarea:** Fase 1 · Better Auth con el adaptador de Drizzle (commit 15aa281)
+- **Problema:** en el run 49902398048, todos los pasos del trabajo de calidad pasaron hasta `test:e2e`, que falló al iniciar Testcontainers: Docker Hub respondió `toomanyrequests: too many failed login attempts for username or IP address` y, en un reintento, `unauthorized: incorrect username or password` al pedir `postgres:18.7-alpine`. Tres intentos, el mismo fallo. Gitleaks en verde
+- **Causa:** externa al código. El workflow no inicia sesión en Docker Hub; el bloqueo es entre el runner de GitHub (su IP o sus credenciales) y Docker Hub. El CI del commit anterior pasó una hora antes con la misma configuración, y los 44 e2e pasan en local con Docker
+- **Pendiente:** volver a ejecutar el CI más tarde; `main` no se puede actualizar sin él en verde. Si se repite, evitar Docker Hub en el CI: imagen desde `public.ecr.aws/docker/library/postgres` o `mirror.gcr.io/library/postgres`, la misma en `docker-compose.yml` y en `test/setup/postgres.global-setup.ts`
+
 ### 2026-12-16 · [dependencia] better-auth 1.7.30: registro, sesión, verificación y recuperación por correo
 - **Tarea:** Fase 1 · Better Auth con el adaptador de Drizzle: registro e inicio de sesión con correo, verificación de correo y recuperación de contraseña
 - **Dependencia y motivo:** investigada antes con `investigador-dependencias`. `better-auth` 1.7.30 (fijada, MIT, 2026-12-07; no se usan 1.7.0-rc.6 ni 1.8.0-beta.13). Es la decisión de `CLAUDE.md` para cuentas; su adaptador (`better-auth/adapters/drizzle`, que trae `@better-auth/drizzle-adapter` 1.7.30) pide `drizzle-orm ^0.45.2`, compatible con 0.45.4. Trae su propio `zod` 4 y `kysely`. Ya corrige GHSA-965c-763c-88jm (crítico, Magic Link), GHSA-4wq4-2ppv-q3hg (crítico, plugin de Expo) y GHSA-9hm7-xhfp-cx58 (moderado, `email_verified` de OAuth). Se descartó `@thallesp/nestjs-better-auth` 2.8.1: es de la comunidad, exige peers que no usamos (`@nestjs/graphql`, `@nestjs/websockets`, `graphql`, `qs`), registra su propio guard global (choca con `@Public()`) y su rama 3.0 está en rc. `@better-auth/expo` no se instala todavía (va con la tarea de la app, en 1.7.30 o superior)
