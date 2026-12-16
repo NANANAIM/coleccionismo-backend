@@ -10,7 +10,7 @@ Las tablas de cuentas y sesiones (`user`, `session`, `account`, `verification`) 
 
 | Tabla | Columnas principales | Regla de acceso |
 | --- | --- | --- |
-| `profiles` | `user_id`, `alias` (único), `avatar_url`, `city`, `birth_date`, `role` (`user`, `moderator`, `admin`), `level`, `xp`, `is_official` | Lectura pública de alias, avatar, ciudad y nivel; escribe el dueño; `role` e `is_official` solo un administrador |
+| `profiles` | `user_id`, `alias` (único sin distinguir mayúsculas), `avatar_key`, `city`, `birth_date`, `role` (`user`, `moderator`, `admin`), `level`, `xp`, `is_official`, `terms_version`, `terms_accepted_at` | Lectura pública de alias, avatar, ciudad, nivel, `is_official` y fecha de alta; `birth_date`, `xp`, `role` y los términos solo los ve el dueño; el dueño escribe `alias`, `city` y `avatar_key`; `birth_date` no se edita después de crear el perfil; `role` e `is_official` solo un administrador; `level` y `xp` solo el servidor |
 | `templates` | `id`, `author_id`, `name`, `category`, `country`, `version`, `status` (`draft`, `published`, `removed`), `adopters_count` | Lectura pública si está publicada; escribe el autor |
 | `template_sections` | `id`, `template_id`, `name`, `position` | Igual que su plantilla |
 | `template_items` | `id`, `template_id`, `section_id`, `number`, `name`, `position` | Igual que su plantilla |
@@ -54,3 +54,7 @@ Las tablas de cuentas y sesiones (`user`, `session`, `account`, `verification`) 
 - `user_achievements.pinned` admite como máximo tres por usuario.
 - `holdings.quantity` es mayor que cero solo cuando `status` es `have` o `duplicate`.
 - Ninguna tabla guarda coordenadas: `city` y `zone` son texto.
+- `profiles.avatar_key` guarda la clave del archivo en el almacenamiento (`avatars/<user_id>/...`), nunca una URL: la URL se calcula al responder. Solo se acepta una clave bajo la carpeta del propio usuario.
+- `profiles.alias` es único sin distinguir mayúsculas (índice único sobre `lower(alias)`) y admite de 3 a 20 caracteres de `[a-z0-9_]`.
+- `profiles.birth_date` exige 13 años o más al crear el perfil; si no, se borra la cuenta recién creada y no se guarda la fecha.
+- `terms_version` y `terms_accepted_at` registran qué versión de los términos aceptó la persona y cuándo.
