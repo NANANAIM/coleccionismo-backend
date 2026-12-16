@@ -18,6 +18,13 @@ Tipos: `bug`, `entorno`, `librería`, `decisión`, `dependencia`, `solución tem
 
 ## Entradas
 
+### 2026-12-16 · [dependencia] @nestjs/cli 12.0.15 y refresco de cross-spawn y minimatch por npm audit
+- **Tarea:** Fase 0 · Actualizar dependencias con avisos altos o críticos de `npm audit`
+- **Dependencia y motivo:** investigado antes con `investigador-dependencias`. `@nestjs/cli` 12.0.13 → 12.0.15 (fijada; última estable 12.x, versión menor): la anterior traía `minimatch` con un aviso alto (GHSA-cf2h-pxjq-68xw). `npm update cross-spawn minimatch` sube en el lockfile `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m crítico, GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f altos: inyección de comandos en Windows; lo traen `eslint`, `execa` de Stryker y `foreground-child` de testcontainers) y `minimatch` de la raíz 11.0.5 → 11.0.9. Sin `overrides`: los rangos de quienes las traen ya aceptan las versiones corregidas. Se descartó `cross-spawn` 8.0.0 (mayor sin necesidad)
+- **Comprobación:** `npm audit --audit-level=high` y `--omit=dev` salen en 0; una sola copia de `cross-spawn` (7.1.2). Tipos, lint, Prettier, 18 unitarias, 27 de `scripts/`, build, `openapi:check` y 14 e2e en verde
+- **Entorno:** npm ahora avisa de paquetes con scripts de instalación no aprobados (`npm warn install-scripts`, revisar con `npm install-scripts ls`). No impidió la instalación; revisarlo cuando se actualice npm
+- **Pendiente:** quedan avisos moderados y bajos solo de herramientas de desarrollo (`esbuild` vía `drizzle-kit`, `glob`, `qs`, copias anidadas de `minimatch` en Stryker y testcontainers). Revisar con nuevas versiones de `@stryker-mutator/core`, `testcontainers` y `drizzle-kit`
+
 ### 2026-12-16 · [decisión] CORS solo para los orígenes de `CORS_ORIGINS`
 - **Tarea:** Fase 0 · [general] Prueba de punta a punta con `GET /health` (parte web)
 - **Problema:** la app web (`localhost:8081`) no podía leer las respuestas de la API (`localhost:3000`): el backend no tenía CORS
