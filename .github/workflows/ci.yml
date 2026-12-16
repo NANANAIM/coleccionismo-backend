@@ -41,6 +41,8 @@ jobs:
       # Tests unitarios con umbrales de cobertura (domain 90 %, application
       # 80 %; vitest.config.ts). Si no se cumplen, el CI falla.
       - run: npm run test:cov
+      # Tests del hook que protege main en local (scripts/check-main-push.mjs).
+      - run: npm run test:scripts
       - run: npm run build
       # openapi.json (del que la app genera su cliente) debe coincidir con el
       # código. Si falla: npm run openapi:export y subir el archivo.

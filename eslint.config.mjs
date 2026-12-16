@@ -58,6 +58,16 @@ export default defineConfig(
       ],
     },
   },
+  // Scripts de Node en JavaScript (hooks de git): fuera del proyecto de
+  // TypeScript, así que se revisan sin información de tipos.
+  {
+    files: ['scripts/**/*.mjs'],
+    extends: [tseslint.configs.disableTypeChecked],
+    rules: {
+      // En JavaScript no hay anotaciones de tipo que pedir.
+      '@typescript-eslint/explicit-function-return-type': 'off',
+    },
+  },
   {
     files: ['src/modules/*/domain/**/*.ts'],
     rules: {
