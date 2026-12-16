@@ -80,7 +80,7 @@ Vitest en lugar de Jest, porque NestJS 12 es solo ESM (ver `../docs/adr/ADR-002-
 | `npm run test:cov` | Cobertura |
 | `npm run test:mutation` | Pruebas de mutación de `domain` (Stryker) |
 | `npm run lint` / `npm run lint:fix` | ESLint |
-| `npm run test:scripts` | Tests de los scripts de Node de `scripts/` con `node:test` (hoy, el hook que protege `main`) |
+| `npm run test:scripts` | Tests de los scripts de Node de `scripts/` con `node:test` (los hooks de git) |
 | `npm run hooks:install` | Activa los hooks de `.githooks/` en este clon (`core.hooksPath`). Hacerlo una vez en cada clon nuevo |
 | `npm run typecheck` | Tipos sin compilar |
 | `npm run format` / `npm run format:check` | Prettier |
@@ -126,6 +126,8 @@ Las credenciales salen de `.env` (copia de `.env.example`). Los puertos solo esc
 ## CI (`.github/workflows/ci.yml`)
 
 **Protección de `main` en local.** GitHub no protege ramas en repos privados con cuenta gratuita, así que `.githooks/pre-push` (activado con `npm run hooks:install`) ejecuta `scripts/check-main-push.mjs`: si un push actualiza `main`, consulta con `gh run list --commit` el workflow `ci.yml` de ese commit y bloquea el push si no tiene una ejecución en verde, o si no se puede consultar. Por eso el paso a `main` es un merge con avance rápido del mismo commit que ya pasó el CI en `desarrollo`. No se salta con `--no-verify` salvo emergencia anotada en la bitácora. Necesita `gh auth login` en la máquina.
+
+**Revisión antes de cada commit.** El repo es público. `.githooks/pre-commit` ejecuta `scripts/check-commit.mjs` y bloquea el commit si el correo del autor no es el privado de GitHub (`…@users.noreply.github.com`), si se agrega un `.env`, un certificado, una keystore o credenciales de Google, o si una línea agregada tiene forma de clave conocida (AWS, GitHub, Anthropic, OpenAI, Google, Slack, Expo, Stripe, claves privadas). Detrás están gitleaks en el CI y la protección contra secretos de GitHub. `scripts/check-commit.mjs` y `scripts/check-main-push.mjs` son iguales en los dos repos.
 
 - Se ejecuta en cada pull request y en cada push a `desarrollo`. Trabajo `quality`: `npm ci`, `npm audit --audit-level=high`, tipos, lint, Prettier, unitarias con umbrales de cobertura (`test:cov`), tests de `scripts/` (`test:scripts`), build, contrato (`openapi:check`) y e2e. Trabajo `secrets`: gitleaks sobre todo el historial.
 - `.github/workflows/mutation.yml`: Stryker semanal y manual (ver Testing).

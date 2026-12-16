@@ -10,3 +10,17 @@ coverage/
 *.tsbuildinfo
 reports/
 .stryker-tmp/
+
+# Firmas, certificados y credenciales: nunca se suben (también lo bloquea
+# .githooks/pre-commit)
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+service-account*.json
+credentials.json
