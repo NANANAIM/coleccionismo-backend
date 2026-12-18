@@ -29,6 +29,8 @@ export default defineConfig(
       'coverage/',
       'node_modules/',
       'eslint.config.mjs',
+      // Hooks y configuración de Claude Code: no son código del backend.
+      '.claude/',
       // Stryker sandboxes and reports (npm run test:mutation).
       '.stryker-tmp/',
       'reports/',
