@@ -24,3 +24,6 @@ id_rsa*
 id_ed25519*
 service-account*.json
 credentials.json
+
+# Permiso temporal para cambiar tests (lo crea y lo borra el usuario)
+.claude/permitir-cambio-tests
